@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Scoreboard Carom</title>
+<style>
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f9f9f9;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+.container {
+  display:grid;
+  grid-template-columns:35% 30% 35%;
+  width:100vw;
+  height:100vh;
+  background:white;
+}
+.player {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  padding:15px;
+}
+.player input {
+  font-size:30px;
+  font-weight:bold;
+  text-align:center;
+  margin-bottom:10px;
+  border:none;
+  border-radius:6px;
+  padding:5px;
+  width:500px;
+  background:none;
+}
+.score {
+  font-size:390px;
+  text-align:center;
+  font-weight:bold;
+  margin-bottom:30px;
+}
+.controls {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:6px;
+  margin-bottom:10px;
+}
+.controls button {
+  font-size:58px;
+  padding:20px 100px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+  background:#eee;
+}
+.p1{background:white;}
+.p2{background:#ffb347;}
+.center{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  align-items:center;
+  padding:20px;
+  background:#a7d8ff;
+}
+.timer{
+  font-size:30px;
+  margin-bottom:5px;
+  text-align:center;
+}
+.actions {
+  display: flex;
+  flex-direction: column;   /* xếp dọc */
+  align-items: center;      /* căn giữa theo chiều ngang */
+  gap: 15px;                /* khoảng cách giữa các nút */
+  margin-top: 15px;
+  width: 100%;
+}
+
+.actions button {
+  width: 90%;               /* chiếm 90% chiều rộng khung center */
+  max-width: 260px;         /* không dài quá */
+  padding: 12px 0;          /* đều nhau */
+  font-size: 22px;
+  font-weight: bold;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.2); /* cho nổi lên chút */
+}
+.actions .switch {
+  padding: 40px 0;
+  font-size: 24px;     /* chữ to hơn 1 chút */
+}
+.pause{background:orange;color:white;}
+.end{background:red;color:white;}
+.switch{background:green;color:white;}
+.logo{
+  margin-top:20px;
+  text-align:center;
+}
+.logo span{
+  font-size:50px;
+  font-weight:bold;
+  color:#ff5722;
+}
+.progress-container{
+  width:600px;
+  max-width:90%;
+  margin:8px auto;
+  background:#ddd;
+  border-radius:10px;
+  height:40px;
+  direction: rtl;
+  overflow:hidden;
+}
+.progress-bar{
+  height:100%;
+  background:#4caf50;
+  width:100%;
+  transition:width 1s linear;
+}
+.ball-wrapper{
+  position:relative;
+  display:inline-block;
+  margin-left:40px; /* dịch sang phải */
+}
+.bi{
+  display:block;
+  width:200px;
+  height:auto;
+}
+.ball-score{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  font-size:70px;
+  font-weight:bold;
+  color:white;
+  text-shadow:2px 2px 5px black;
+  pointer-events:none;
+  user-select:none;
+}
+.stats{
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  font-size:24px;
+  font-weight:bold;
+  color:#333;
+}
+.stats div{margin:20px 0;}
+
+.popup {
+  display: none; 
+  position: fixed; 
+  top: 0; left: 0; 
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.6);
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+.popup-content {
+  background: white;
+  padding: 20px 40px;
+  border-radius: 12px;
+  max-width: 600px;
+  width: 90%;
+  text-align: center;
+  font-size: 20px;
+}
+.popup-content h2 {
+  margin-bottom: 15px;
+}
+.popup-content button {
+  margin-top: 20px;
+  padding: 10px 25px;
+  font-size: 18px;
+  border: none;
+  border-radius: 8px;
+  background: #4caf50;
+  color: white;
+  cursor: pointer;
+}
+.extraTimeBtn {
+  background:green;
+  color:white;
+  font-size:28px;
+  padding:5px 100px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+.actions .start { background: green; color: white; }
+.actions .end   { background: red; color: white; }
+
+
+</style>
+</head>
+<body>
+<audio id="tingSound" src="ting.mp3" preload="auto"></audio>
+<div class="container">
+  <!-- Player 1 -->
+  <div class="player p1">
+    <div>
+      <input id="name1" type="text" value="Người chơi 1"><br>
+	  <button class="extraTimeBtn" id="extraTimeBtn1a" onclick="addExtraTime('p1','a')">⏱️</button>
+	  <button class="extraTimeBtn" id="extraTimeBtn1b" onclick="addExtraTime('p1','b')">⏱️</button>
+      <div id="score1" class="score">0</div>
+      <div style="display:flex; align-items:center; gap:180px; margin-top:10px;">
+        <div class="ball-wrapper" id="ballWrapper1">
+          <img src="bi-cam.png" alt="Bi cam" class="bi" id="ball1">
+          <span class="ball-score" id="ballScore1">0</span>
+        </div>
+        <div class="stats">
+          <div>AVG: <span id="avg1">0</span></div>
+          <div>HR1: <span id="hr1_1">0</span></div>
+          <div>HR2: <span id="hr2_1">0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls" id="controls1">
+      <button onclick="updateScore('p1',-1)">-</button>
+      <button onclick="updateScore('p1',1)">+</button>
+    </div>
+  </div>
+
+  <!-- Center -->
+  <div class="center">
+    <div>
+      <div class="timer">Carom - 3 Băng<br>30 Điểm/ 40 lượt cơ <br><span id="time">00:00:00</span></div>
+      <div class="progress-container">
+        <div id="progress" class="progress-bar"></div>
+      </div>
+      <div style="text-align:center; font-size:50px; margin-top:5px;">
+        <span id="countdown">40</span>
+      </div>
+      <div id="turnCount" style="text-align:center; font-size:40px; margin-top:10px;">
+        Lượt cơ: 1
+      </div>
+      <div class="actions">
+  <button id="mainAction" class="start" onclick="toggleGame()">BẮT ĐẦU</button>
+  <button class="pause" onclick="pauseCountdown()" style="display:none;">TẠM DỪNG</button>
+  <button class="switch" onclick="switchTurn()" style="display:none;">ĐỔI LƯỢT</button>
+</div>
+
+    </div>
+    <div class="logo">
+      <span>Câu Lạc Bộ Billiard
+	  <br>TRUNG NHÀN
+	  </span>
+	  
+    </div>
+  </div>
+
+  <!-- Player 2 -->
+  <div class="player p2">
+    <div>
+      <input id="name2" type="text" value="Người chơi 2"><br>
+	  <button class="extraTimeBtn" id="extraTimeBtn2a" onclick="addExtraTime('p2','a')">⏱️</button>
+	  <button class="extraTimeBtn" id="extraTimeBtn2b" onclick="addExtraTime('p2','b')">⏱️</button>
+      <div id="score2" class="score">0</div>
+      <div style="display:flex; align-items:center; gap:180px; margin-top:10px;">
+        <div class="ball-wrapper" id="ballWrapper2">
+          <img src="bi-cam.png" alt="Bi cam" class="bi" id="ball2">
+          <span class="ball-score" id="ballScore2">0</span>
+        </div>
+        <div class="stats">
+          <div>AVG: <span id="avg2">0</span></div>
+          <div>HR1: <span id="hr1_2">0</span></div>
+          <div>HR2: <span id="hr2_2">0</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="controls" id="controls2">
+      <button onclick="updateScore('p2',-1)">-</button>
+      <button onclick="updateScore('p2',1)">+</button>
+    </div>
+  </div>
+</div>
+
+	<!-- POPUP -->
+	<div id="summaryPopup" class="popup">
+	  <div class="popup-content">
+		<h2>KẾT QUẢ TRẬN ĐẤU</h2>
+		<div id="summaryContent"></div>
+		<button onclick="closePopup()">Đóng</button>
+	  </div>
+	</div>
+<script>
+let score1=0,score2=0,turnScore1=0,turnScore2=0;
+let turns1=[],turns2=[];
+let timer,seconds=0;
+let countdown=40,countdownTimer,countdownRunning=true;
+let currentPlayer='p1',turnCount=1;
+let gameRunning = false;
+
+function toggleGame() {
+  let btn = document.getElementById("mainAction");
+
+  if (!gameRunning) {
+    // Bắt đầu game
+    gameRunning = true;
+    btn.textContent = "KẾT THÚC";
+    btn.classList.remove("start");
+    btn.classList.add("end");
+
+    // hiển thị 2 nút còn lại
+    document.querySelector(".pause").style.display = "block";
+    document.querySelector(".switch").style.display = "block";
+
+    // chạy game
+    startTimer();
+    resetCountdown();
+
+  } else {
+    // Kết thúc game
+    endGame();
+    gameRunning = false;
+
+    // reset giao diện về ban đầu
+    btn.textContent = "BẮT ĐẦU";
+    btn.classList.remove("end");
+    btn.classList.add("start");
+
+    document.querySelector(".pause").style.display = "none";
+    document.querySelector(".switch").style.display = "none";
+  }
+}
+
+function updateScore(player, value){
+  if(player==='p1'){
+    score1 += value; if(score1 < 0) score1 = 0;
+    turnScore1 += value; if(turnScore1 < 0) turnScore1 = 0;
+    document.getElementById("score1").textContent = score1;
+    document.getElementById("ballScore1").textContent = turnScore1;
+  } else {
+    score2 += value; if(score2 < 0) score2 = 0;
+    turnScore2 += value; if(turnScore2 < 0) turnScore2 = 0;
+    document.getElementById("score2").textContent = score2;
+    document.getElementById("ballScore2").textContent = turnScore2;
+  }
+
+  if(value !== 0) resetCountdown();
+
+  // Cập nhật stats ngay
+  if(player === 'p1'){
+    updateStatsForPlayer('p1',[...turns1, turnScore1]);
+  } else {
+    updateStatsForPlayer('p2',[...turns2, turnScore2]);
+  }
+}
+
+
+function startTimer(){
+  timer=setInterval(()=>{
+    seconds++;
+    let h=String(Math.floor(seconds/3600)).padStart(2,'0');
+    let m=String(Math.floor((seconds%3600)/60)).padStart(2,'0');
+    let s=String(seconds%60).padStart(2,'0');
+    document.getElementById("time").textContent=`${h}:${m}:${s}`;
+  },1000);
+  startCountdown();
+  updateTurnUI();
+  document.getElementById("turnCount").textContent="Lượt cơ: "+turnCount;
+}
+
+function startCountdown(){
+  clearInterval(countdownTimer);
+  countdownTimer = setInterval(()=>{
+    if(countdownRunning && countdown>0){
+      countdown--;
+      document.getElementById("countdown").textContent = countdown;
+      let width = (countdown/40*100);
+      let bar = document.getElementById("progress");
+      bar.style.width = width + "%";
+
+      // đổi màu gradient theo % thời gian
+      let ratio = countdown / 40; 
+      bar.style.background = getGradientColor(ratio);
+
+      // ting khi còn <= 10 giây
+       if(countdown <= 10){
+        let audio = document.getElementById("tingSound");
+        audio.pause();          // đảm bảo dừng trước
+        audio.currentTime = 0;  // tua về đầu
+        audio.play();           // phát lại
+      }
+    }
+    if(countdown <= 0) clearInterval(countdownTimer);
+  },1000);
+}
+
+
+function getGradientColor(value) {
+  // value = 1.0 (còn full) → xanh, 0.5 → vàng, 0.0 → đỏ
+  let r, g, b;
+  if (value > 0.5) {
+    // từ xanh (#4caf50) → vàng (#ffeb3b)
+    let t = (value - 0.5) / 0.5; 
+    r = 255 * (1 - t) + 76 * t;
+    g = 235 * (1 - t) + 175 * t;
+    b = 59 * (1 - t) + 80 * t;
+  } else {
+    // từ vàng (#ffeb3b) → đỏ (#f44336)
+    let t = value / 0.5;
+    r = 244 * (1 - t) + 255 * t;
+    g = 67 * (1 - t) + 235 * t;
+    b = 54 * (1 - t) + 59 * t;
+  }
+  return `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+}
+
+
+function resetCountdown(){
+  clearInterval(countdownTimer);
+  countdown=40;
+  document.getElementById("progress").style.width="100%";
+  document.getElementById("countdown").textContent=countdown;
+  countdownRunning=true;
+  document.querySelector(".pause").textContent="TẠM DỪNG";
+  startCountdown();
+}
+
+function pauseCountdown(){
+  countdownRunning=!countdownRunning;
+  document.querySelector(".pause").textContent=countdownRunning?"TẠM DỪNG":"TIẾP TỤC";
+}
+
+function resetGame(){
+  score1=0;score2=0;turnScore1=0;turnScore2=0;
+  turns1=[];turns2=[];
+  seconds=0;turnCount=1;
+
+  document.getElementById("score1").textContent=0;
+  document.getElementById("score2").textContent=0;
+  document.getElementById("ballScore1").textContent=0;
+  document.getElementById("ballScore2").textContent=0;
+  document.getElementById("avg1").textContent=0;
+  document.getElementById("hr1_1").textContent=0;
+  document.getElementById("hr2_1").textContent=0;
+  document.getElementById("avg2").textContent=0;
+  document.getElementById("hr1_2").textContent=0;
+  document.getElementById("hr2_2").textContent=0;
+
+  document.getElementById("time").textContent="00:00:00";
+  document.getElementById("turnCount").textContent="Lượt cơ: 1";
+
+  currentPlayer='p1';
+  updateTurnUI();
+  resetCountdown();
+}
+
+function switchTurn(){
+  if(currentPlayer==='p1'){
+    turns1.push(turnScore1);
+  }else{
+    turns2.push(turnScore2);
+  }
+
+  if(currentPlayer==='p2'){
+    turnCount++;
+    document.getElementById("turnCount").textContent="Lượt cơ: "+turnCount;
+  }
+
+  turnScore1=0; turnScore2=0;
+  document.getElementById("ballScore1").textContent=0;
+  document.getElementById("ballScore2").textContent=0;
+
+  currentPlayer=(currentPlayer==='p1')?'p2':'p1';
+  updateTurnUI();
+  resetCountdown();
+  updateAllStats();
+}
+
+function updateTurnUI(){
+  if(currentPlayer==='p1'){
+    document.getElementById("controls1").style.display="flex";
+    document.getElementById("ball1").style.visibility="visible";
+    document.getElementById("ballScore1").style.visibility="visible";
+    document.getElementById("controls2").style.display="none";
+    document.getElementById("ball2").style.visibility="hidden";
+    document.getElementById("ballScore2").style.visibility="hidden";
+  }else{
+    document.getElementById("controls1").style.display="none";
+    document.getElementById("ball1").style.visibility="hidden";
+    document.getElementById("ballScore1").style.visibility="hidden";
+    document.getElementById("controls2").style.display="flex";
+    document.getElementById("ball2").style.visibility="visible";
+    document.getElementById("ballScore2").style.visibility="visible";
+  }
+}
+
+function updateAllStats(){
+  updateStatsForPlayer('p1',turns1);
+  updateStatsForPlayer('p2',turns2);
+}
+
+function updateStatsForPlayer(player,turns){
+  let total=turns.reduce((a,b)=>a+b,0);
+  let numTurns=turns.length;
+  let avg=numTurns>0?(total/numTurns).toFixed(2):0;
+
+  let sorted=[...turns].sort((a,b)=>b-a);
+  let hr1=sorted[0]||0;
+  let hr2=sorted[1]||0;
+
+  updateStats(player,avg,hr1,hr2);
+}
+
+function updateStats(player,avg,hr1,hr2){
+  if(player==='p1'){
+    document.getElementById("avg1").textContent=avg;
+    document.getElementById("hr1_1").textContent=hr1;
+    document.getElementById("hr2_1").textContent=hr2;
+  }else{
+    document.getElementById("avg2").textContent=avg;
+    document.getElementById("hr1_2").textContent=hr1;
+    document.getElementById("hr2_2").textContent=hr2;
+  }
+}
+
+
+/* Bổ sung hàm endGame và closePopup */
+function endGame(){
+  // lưu lượt cuối cùng trước khi kết thúc
+  if(currentPlayer==='p1'){
+    turns1.push(turnScore1);
+  } else {
+    turns2.push(turnScore2);
+  }
+  updateAllStats();
+
+  let time = document.getElementById("time").textContent;
+  let summaryHtml = `
+    <p><b>${document.getElementById("name1").value}</b><br>
+      Điểm: ${score1} | AVG: ${document.getElementById("avg1").textContent} 
+      | HR1: ${document.getElementById("hr1_1").textContent} 
+      | HR2: ${document.getElementById("hr2_1").textContent}
+    </p>
+    <p><b>${document.getElementById("name2").value}</b><br>
+      Điểm: ${score2} | AVG: ${document.getElementById("avg2").textContent} 
+      | HR1: ${document.getElementById("hr1_2").textContent} 
+      | HR2: ${document.getElementById("hr2_2").textContent}
+    </p>
+    <p><b>Tổng số lượt cơ:</b> ${turnCount}</p>
+    <p><b>Tổng thời gian:</b> ${time}</p>
+  `;
+
+  document.getElementById("summaryContent").innerHTML = summaryHtml;
+  document.getElementById("summaryPopup").style.display = "flex";
+}
+
+function closePopup(){
+  document.getElementById("summaryPopup").style.display = "none";
+  resetGame();
+}
+function addExtraTime(player, btn){
+  resetCountdown();
+  document.getElementById(`extraTimeBtn${player === 'p1' ? '1' : '2'}${btn}`).style.visibility = "hidden";
+}
+
+
+</script>
+</body>
+</html>
